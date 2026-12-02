@@ -234,6 +234,8 @@ form .btn{width:100%;margin-top:6px}
 .f-msg.show{display:block}
 .f-msg.ok{background:#DDF1E4;color:#1B5E32}
 .f-msg.err{background:#FFF1DC;color:#6B3A00}
+.f-msg.info{background:#E6F2EE;color:#0B4A3F}
+.f-note{margin:10px 0 0;font-size:13px;color:var(--muted);text-align:center}
 .f-msg textarea{margin-top:10px;min-height:150px;font-size:13px}
 .f-msg button{margin-top:8px;min-height:44px;padding:0 16px;border-radius:8px;border:1.5px solid currentColor;background:transparent;font:inherit;font-weight:600;cursor:pointer;color:inherit}
 @media(max-width:900px){.cta-grid{grid-template-columns:1fr}.f-row{grid-template-columns:1fr}}
@@ -698,6 +700,7 @@ footer a{color:#C9D3CD}
       </div>
       <div class="field"><label for="f-mat">Main materials <small>(optional)</small></label><textarea id="f-mat" name="materials" placeholder="Raw materials and supplies you use most"></textarea></div>
       <button class="btn btn-primary" type="submit">Send my details</button>
+      <p class="f-note">Opens your email app with everything filled in. You press Send.</p>
       <div class="f-msg" id="f-msg" role="status" aria-live="polite"></div>
     </form>
   </div>
@@ -862,10 +865,10 @@ footer a{color:#C9D3CD}
 </script>
 <script>
 /* Intake form.
-   Set FORM_ENDPOINT to a URL that accepts a JSON POST and forwards it to john@jrfaciolan.com
-   (an email-forwarding form service, or a small endpoint on your own server).
-   While it is empty, or if the request fails, the form never claims success: it shows the
-   composed message so the visitor can copy it and email it. */
+   Default: on submit, the visitor's email app opens (mailto:) with the message already addressed
+   and filled in, so they only press Send. The page never claims the email was sent.
+   Optional upgrade: set FORM_ENDPOINT to a URL that accepts a JSON POST and forwards it to
+   john@jrfaciolan.com. If set, the form posts there first and falls back to the email app on failure. */
 var FORM_ENDPOINT = '';
 var TO = 'john@jrfaciolan.com';
 
@@ -873,21 +876,27 @@ var TO = 'john@jrfaciolan.com';
   var form = document.getElementById('intake');
   var box = document.getElementById('f-msg');
   function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
-  function compose(d){
-    return 'Subject: Production tracker enquiry from '+d.business+'\n\n'+
+  function subject(d){ return 'Production tracker enquiry from '+d.business; }
+  function body(d){
+    return 'Hi John,\n\nI would like to talk about a production tracker for my business.\n\n'+
       'Name: '+d.name+'\nBusiness: '+d.business+'\nContact: '+d.contact+'\n'+
-      'Produces: '+d.produce+'\nStages: '+d.stages+'\nTracks today with: '+d.tracking+'\n'+
-      'Main materials: '+(d.materials||'(not given)');
+      'What we produce: '+d.produce+'\nNumber of stages: '+d.stages+'\nHow we track today: '+d.tracking+'\n'+
+      'Main materials: '+(d.materials||'(not given)')+'\n\nThank you,\n'+d.name;
   }
-  function fallback(d, lead){
-    var text = compose(d);
-    box.className = 'f-msg show err';
-    box.innerHTML = '<strong>'+esc(lead)+'</strong> Please copy this message and email it to <a href="mailto:'+TO+'">'+TO+'</a>.'+
-      '<textarea readonly id="f-copy">'+esc(text)+'</textarea><button type="button" id="f-copybtn">Copy message</button>';
+  function mailtoHref(d){
+    return 'mailto:'+TO+'?subject='+encodeURIComponent(subject(d))+'&body='+encodeURIComponent(body(d).replace(/\n/g,'\r\n'));
+  }
+  function showMail(d, lead){
+    var href = mailtoHref(d);
+    box.className = 'f-msg show info';
+    box.innerHTML = '<strong>'+esc(lead)+'</strong> Your email app should open with everything filled in. Just press Send there. '+
+      'If nothing opened, <a href="'+esc(href)+'">open the email again</a>, or copy the message below and email it to <a href="mailto:'+TO+'">'+TO+'</a>.'+
+      '<textarea readonly id="f-copy">'+esc('To: '+TO+'\nSubject: '+subject(d)+'\n\n'+body(d))+'</textarea><button type="button" id="f-copybtn">Copy message</button>';
     document.getElementById('f-copybtn').onclick = function(){
       var ta = document.getElementById('f-copy'); ta.select();
-      try{ navigator.clipboard.writeText(ta.value).then(function(){ this.textContent='Copied' }.bind(this), function(){ document.execCommand('copy') }) }catch(e){ try{document.execCommand('copy')}catch(_){} }
+      try{ navigator.clipboard.writeText(ta.value).then(function(){ document.getElementById('f-copybtn').textContent='Copied' }, function(){ document.execCommand('copy') }) }catch(e){ try{document.execCommand('copy')}catch(_){} }
     };
+    try{ window.location.href = href; }catch(e){}
   }
   form.addEventListener('submit', function(e){
     e.preventDefault();
@@ -897,7 +906,7 @@ var TO = 'john@jrfaciolan.com';
       box.className = 'f-msg show err'; box.textContent = 'Please fill in your name, business, contact and what you produce.';
       form.elements[missing[0]].focus(); return;
     }
-    if(!FORM_ENDPOINT){ fallback(d, 'The form is not connected to email yet.'); return; }
+    if(!FORM_ENDPOINT){ showMail(d, 'Almost done.'); return; }
     var btn = form.querySelector('button[type=submit]'); btn.disabled = true; btn.textContent = 'Sending…';
     fetch(FORM_ENDPOINT, {method:'POST', headers:{'Content-Type':'application/json','Accept':'application/json'}, body: JSON.stringify(d)})
       .then(function(r){
@@ -905,7 +914,7 @@ var TO = 'john@jrfaciolan.com';
         box.className = 'f-msg show ok'; box.textContent = 'Thank you. Your details have been sent and I will reply to you directly.';
         form.reset();
       })
-      .catch(function(){ fallback(d, 'Your details could not be sent.'); })
+      .catch(function(){ showMail(d, 'Your details could not be sent directly.'); })
       .then(function(){ btn.disabled = false; btn.textContent = 'Send my details'; });
   });
 })();
