@@ -1,0 +1,914 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Track production on every step · John Rey Faciolan</title>
+<meta name="description" content="Custom-built production trackers for businesses that make things in stages. See material utilization, waste and yield at every step of your line.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap">
+<style>
+:root{
+  --green:#0B6B5A; --green-d:#085345; --mint:#5CC8AE; --ink:#17201C; --text:#1B2420; --muted:#55605A;
+  --line:#DDE1DB; --bg:#F4F5F2; --card:#fff; --amber:#8A4B00; --amber-bg:#FFF1DC;
+  --blue:#2457C5; --navy:#16264A; --purple:#7E3A8F; --plum:#3E1A47;
+  --direct-bg:#E1ECF8; --direct-fg:#14457C; --ind-bg:#E9ECEF; --ind-fg:#3D4450;
+  --head:'Space Grotesk',system-ui,sans-serif; --body:Inter,system-ui,sans-serif;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;font-family:var(--body);color:var(--text);background:#fff;line-height:1.6;-webkit-font-smoothing:antialiased}
+a{color:inherit}
+h1,h2,h3{font-family:var(--head);line-height:1.15;margin:0}
+p{margin:0}
+.wrap{max-width:1160px;margin:0 auto;padding:0 24px}
+.eyebrow{font-size:13px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--green)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 24px;border-radius:10px;font-weight:600;font-size:16px;text-decoration:none;border:2px solid transparent;cursor:pointer;font-family:var(--body);transition:background .15s,border-color .15s}
+.btn-primary{background:var(--green);color:#fff}
+.btn-primary:hover{background:var(--green-d)}
+.btn-ghost{background:transparent;color:#fff;border-color:rgba(255,255,255,.35)}
+.btn-ghost:hover{border-color:#fff}
+.btn-light{background:#fff;color:var(--green)}
+:focus-visible{outline:3px solid var(--mint);outline-offset:3px}
+
+/* Nav */
+.nav{position:sticky;top:0;z-index:20;background:rgba(23,32,28,.96);backdrop-filter:blur(6px)}
+.nav .wrap{display:flex;align-items:center;justify-content:space-between;min-height:68px;gap:16px}
+.brand{font-family:var(--head);font-weight:700;color:#fff;text-decoration:none;font-size:18px;display:flex;align-items:center;gap:10px}
+.brand .mark{width:30px;height:30px;border-radius:8px;background:var(--mint);display:inline-flex;align-items:center;justify-content:center;color:var(--ink);font-size:13px;font-weight:700}
+.nav ul{display:flex;gap:26px;list-style:none;margin:0;padding:0}
+.nav ul a{color:#C9D3CD;text-decoration:none;font-size:15px;font-weight:500;padding:10px 0}
+.nav ul a:hover{color:#fff}
+.nav .btn{min-height:44px;padding:0 18px;font-size:15px}
+@media(max-width:860px){.nav ul{display:none}}
+
+/* Hero */
+.hero{background:var(--ink);color:#fff;padding:84px 0 96px;overflow:hidden}
+.hero-grid{display:grid;grid-template-columns:1fr 1.1fr;gap:56px;align-items:center}
+.hero h1{font-size:clamp(40px,5.4vw,66px);font-weight:700;letter-spacing:-.02em}
+.hero h1 em{font-style:normal;color:var(--mint)}
+.hero .sub{margin-top:22px;font-size:19px;color:#C9D3CD;max-width:520px}
+.hero .ctas{margin-top:32px;display:flex;gap:14px;flex-wrap:wrap}
+.hero .note{margin-top:18px;font-size:14px;color:#9AA89F}
+@media(max-width:960px){.hero-grid{grid-template-columns:1fr}.hero{padding:56px 0 64px}}
+
+/* Window frame for example screens */
+.frame{background:#fff;border-radius:14px;box-shadow:0 30px 70px rgba(0,0,0,.35),0 0 0 1px rgba(255,255,255,.08);overflow:hidden;color:var(--text)}
+.frame.light{box-shadow:0 18px 50px rgba(23,32,28,.16),0 0 0 1px var(--line)}
+.frame-bar{display:flex;align-items:center;gap:7px;padding:10px 14px;background:#ECEFEA;border-bottom:1px solid var(--line)}
+.frame-bar i{width:10px;height:10px;border-radius:50%;background:#C7CCC4;display:block}
+.frame-bar span{margin-left:8px;font-size:12px;color:var(--muted)}
+.tag{white-space:nowrap;display:inline-block;font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;background:var(--amber-bg);color:var(--amber);border-radius:99px;padding:3px 10px}
+.screen{padding:18px;background:var(--bg);font-size:13px}
+.kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.kpi{background:#fff;border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+.kpi small{display:block;font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.kpi b{display:block;font-family:var(--head);font-size:26px;font-weight:600;margin-top:2px}
+.kpi b span{font-size:12px;color:var(--muted);font-weight:500}
+.kpi em{font-style:normal;font-size:11.5px;color:var(--muted)}
+.panel{background:#fff;border:1px solid var(--line);border-radius:10px;padding:14px;margin-top:10px}
+.panel h4{margin:0 0 10px;font-family:var(--head);font-size:13px;font-weight:600}
+.bar-row{display:grid;grid-template-columns:118px 1fr 56px;gap:10px;align-items:center;font-size:12px;margin:7px 0}
+.bar{height:14px;background:#EFF1ED;border-radius:4px;overflow:hidden}
+.bar i{display:block;height:100%;background:#C9822E;border-radius:4px}
+.bar i.g{background:var(--green)}
+.num{text-align:right;font-variant-numeric:tabular-nums;font-weight:600}
+.balance{margin-top:8px;font-size:12px;background:#E6F2EE;color:#0B4A3F;border-radius:8px;padding:8px 10px;font-variant-numeric:tabular-nums}
+.chip{display:inline-block;font-size:10.5px;font-weight:600;border-radius:99px;padding:2px 8px}
+.chip.d{background:var(--direct-bg);color:var(--direct-fg)}
+.chip.i{background:var(--ind-bg);color:var(--ind-fg)}
+.chip.ok{background:#DDF1E4;color:#1B5E32}
+.chip.flag{background:var(--amber-bg);color:var(--amber)}
+.chip.low{background:#FBE3E0;color:#8E2418}
+
+/* Sections */
+section{padding:88px 0}
+.alt{background:var(--bg)}
+.sec-head{max-width:720px;margin-bottom:44px}
+.sec-head h2{font-size:clamp(30px,3.6vw,44px);margin-top:10px;letter-spacing:-.01em}
+.sec-head p{margin-top:14px;font-size:18px;color:var(--muted)}
+
+/* Pain */
+.pain{display:grid;grid-template-columns:repeat(4,1fr);gap:18px}
+.pain div{border-left:3px solid var(--green);padding:6px 0 6px 18px;font-size:17px;font-weight:500;font-family:var(--head)}
+@media(max-width:900px){.pain{grid-template-columns:1fr 1fr}}
+@media(max-width:540px){.pain{grid-template-columns:1fr}}
+
+/* Cards */
+.cards{display:grid;grid-template-columns:repeat(4,1fr);gap:18px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:26px}
+.card .ico{width:44px;height:44px;border-radius:11px;background:#E1F1EC;color:var(--green);display:flex;align-items:center;justify-content:center;margin-bottom:16px}
+.card h3{font-size:19px;margin-bottom:8px}
+.card p{font-size:15px;color:var(--muted)}
+@media(max-width:1000px){.cards{grid-template-columns:1fr 1fr}}
+@media(max-width:560px){.cards{grid-template-columns:1fr}}
+
+/* Accounted */
+.acc{background:var(--ink);color:#fff}
+.acc .eyebrow{color:var(--mint)}
+.acc-grid{display:grid;grid-template-columns:1fr 1.1fr;gap:56px;align-items:center}
+.acc h2{font-size:clamp(30px,3.6vw,44px);margin-top:10px}
+.acc p{color:#C9D3CD;font-size:18px;margin-top:16px}
+.eq{background:#1F2B26;border:1px solid #2F3F38;border-radius:14px;padding:22px}
+.eq-row{display:grid;grid-template-columns:70px 1fr;gap:14px;align-items:center;padding:12px 0;border-bottom:1px solid #2F3F38;font-variant-numeric:tabular-nums}
+.eq-row:last-child{border-bottom:0}
+.eq-row b{font-family:var(--head);font-size:15px;color:var(--mint)}
+.eq-row span{font-size:16px;color:#E8EFEA}
+.eq-row span i{font-style:normal;color:#9AA89F;padding:0 6px}
+.eq-row .ok{color:var(--mint);font-size:12px;font-weight:600;margin-left:8px}
+.eq-cap{font-size:12.5px;color:#9AA89F;margin-top:12px}
+@media(max-width:900px){.acc-grid{grid-template-columns:1fr}}
+
+/* Demo */
+.demo-grid{display:grid;grid-template-columns:1fr 1fr;gap:28px}
+.demo-item h3{font-size:19px;margin:16px 0 4px}
+.demo-item p{font-size:15px;color:var(--muted)}
+.demo-item .tag{margin-bottom:12px}
+.flow{display:flex;align-items:center;gap:4px;flex-wrap:wrap;margin-bottom:12px}
+.node{background:#fff;border:1.5px solid var(--green);color:var(--green);border-radius:8px;padding:5px 7px;font-weight:600;font-size:11.5px;white-space:nowrap}
+.node.end{background:var(--green);color:#fff}
+.arrow{color:#9AA89F}
+.recipe{width:100%;border-collapse:collapse;font-size:12px}
+.recipe th{font-size:10.5px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);text-align:left;padding:4px 6px 6px;font-weight:600}
+.recipe td{padding:6px;border-top:1px dashed #E3E7E1}
+.recipe td:last-child,.recipe th:last-child,.recipe td:nth-child(2),.recipe th:nth-child(2){text-align:right}
+.tablet{max-width:480px;margin:0 auto;border:10px solid #1B1F26;border-radius:26px;background:#fff;overflow:hidden;box-shadow:0 18px 50px rgba(23,32,28,.18)}
+.t-top{background:var(--navy);color:#fff;padding:12px 16px;display:flex;justify-content:space-between;font-size:13px;font-weight:600;font-family:var(--head)}
+.t-body{padding:14px;background:#F3F5FA}
+.steps{display:flex;gap:4px;margin-bottom:12px}
+.steps span{flex:1;font-size:10px;text-align:center;padding:6px 2px;border-radius:6px;background:#E3E8F3;color:#51607E;font-weight:600}
+.steps span.on{background:var(--blue);color:#fff}
+.steps span.done{background:#C7D4F0;color:var(--navy)}
+.in-row{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center;background:#fff;border:1px solid #D9DFEE;border-radius:10px;padding:10px 12px;margin-bottom:8px}
+.in-row small{color:#51607E;font-size:11px;display:block}
+.in-row b{font-size:13px}
+.stepper{display:flex;align-items:center;gap:8px}
+.stepper span{width:32px;height:32px;border-radius:8px;background:#E3E8F3;color:var(--navy);display:flex;align-items:center;justify-content:center;font-weight:700}
+.stepper strong{min-width:70px;text-align:center;font-family:var(--head);font-size:16px}
+.bigbtn{display:block;width:100%;margin-top:10px;background:var(--blue);color:#fff;text-align:center;border-radius:12px;padding:16px;font-weight:700;font-size:16px}
+.store-top{background:var(--plum);color:#fff;padding:10px 16px;font-size:13px;font-weight:600;font-family:var(--head)}
+.stock-table{width:100%;border-collapse:collapse;font-size:12px}
+.stock-table th{font-size:10.5px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);text-align:left;padding:4px 6px 6px}
+.stock-table td{padding:7px 6px;border-top:1px dashed #E3E7E1;font-variant-numeric:tabular-nums}
+.stock-table td.r,.stock-table th.r{text-align:right}
+.demo-note{margin-top:32px;font-size:16px;color:var(--muted);max-width:760px}
+@media(max-width:900px){.demo-grid{grid-template-columns:1fr}}
+
+/* Why custom */
+.cmp{width:100%;border-collapse:separate;border-spacing:0;background:#fff;border:1px solid var(--line);border-radius:14px;overflow:hidden;font-size:15px}
+.cmp th,.cmp td{padding:16px 18px;text-align:left;vertical-align:top;border-bottom:1px solid var(--line)}
+.cmp tr:last-child td{border-bottom:0}
+.cmp thead th{background:#F7F8F5;font-family:var(--head);font-size:15px}
+.cmp thead th.me{background:var(--green);color:#fff}
+.cmp td.me{background:#F0F8F5;font-weight:500}
+.cmp td:first-child{font-weight:600;width:22%}
+.cmp-wrap{overflow-x:auto}
+.cmp{min-width:680px}
+
+/* Configure */
+.conf{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.conf div{background:#fff;border:1px solid var(--line);border-radius:12px;padding:18px 20px;font-size:15px}
+.conf b{display:block;font-family:var(--head);font-size:17px;margin-bottom:2px}
+.conf span{color:var(--muted);font-size:14px}
+@media(max-width:800px){.conf{grid-template-columns:1fr 1fr}}
+@media(max-width:520px){.conf{grid-template-columns:1fr}}
+
+/* How */
+.how{display:grid;grid-template-columns:repeat(5,1fr);gap:16px;counter-reset:s}
+.how li{list-style:none;background:#fff;border:1px solid var(--line);border-radius:14px;padding:22px 18px;counter-increment:s}
+.how li::before{content:counter(s);display:flex;width:34px;height:34px;border-radius:50%;background:var(--green);color:#fff;font-family:var(--head);font-weight:700;align-items:center;justify-content:center;margin-bottom:14px}
+.how b{font-family:var(--head);font-size:17px;display:block;margin-bottom:6px}
+.how span{font-size:14.5px;color:var(--muted)}
+.hosting{margin-top:24px;background:#E6F2EE;border-radius:12px;padding:18px 22px;font-size:15.5px;color:#0B4A3F;max-width:860px}
+@media(max-width:1000px){.how{grid-template-columns:1fr 1fr}}
+@media(max-width:560px){.how{grid-template-columns:1fr}}
+
+/* About */
+.about{display:grid;grid-template-columns:300px 1fr;gap:56px;align-items:start}
+.portrait{background:var(--ink);color:#fff;border-radius:18px;padding:34px 26px;text-align:center}
+.mono{width:104px;height:104px;border-radius:50%;background:var(--mint);color:var(--ink);font-family:var(--head);font-weight:700;font-size:38px;display:flex;align-items:center;justify-content:center;margin:0 auto 18px}
+.portrait h3{font-size:22px}
+.portrait p{color:#C9D3CD;font-size:14.5px;margin-top:6px}
+.portrait .loc{margin-top:14px;font-size:13px;color:#9AA89F}
+.about h2{font-size:clamp(28px,3.2vw,40px);margin:10px 0 16px}
+.about .story{font-size:18px;color:#34403A;max-width:720px}
+.bring{margin:26px 0 0;padding:0;list-style:none;display:grid;gap:12px;max-width:740px}
+.bring li{display:grid;grid-template-columns:22px 1fr;gap:10px;font-size:16px}
+.bring svg{margin-top:4px}
+.now{margin-top:30px;border-top:1px solid var(--line);padding-top:24px}
+.now h3{font-size:14px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-bottom:14px;font-family:var(--body);font-weight:600}
+.now-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.now-grid div{background:var(--bg);border-radius:12px;padding:14px 16px;font-size:14.5px}
+.now-grid b{display:block;font-family:var(--head);font-size:16px}
+.now-grid span{color:var(--muted)}
+@media(max-width:900px){.about{grid-template-columns:1fr;gap:32px}.portrait{max-width:420px}.now-grid{grid-template-columns:1fr}}
+
+/* FAQ */
+.faq{max-width:820px}
+details{background:#fff;border:1px solid var(--line);border-radius:12px;margin-bottom:10px}
+summary{cursor:pointer;list-style:none;min-height:56px;padding:16px 22px;font-family:var(--head);font-weight:600;font-size:17px;display:flex;align-items:center;justify-content:space-between;gap:16px}
+summary::-webkit-details-marker{display:none}
+summary::after{content:'+';font-size:24px;color:var(--green);font-weight:500}
+details[open] summary::after{content:'–'}
+details p{padding:0 22px 20px;color:var(--muted);font-size:16px}
+
+/* CTA / form */
+.cta{background:var(--green);color:#fff}
+.cta-grid{display:grid;grid-template-columns:1fr 1.15fr;gap:56px;align-items:start}
+.cta h2{font-size:clamp(32px,4vw,48px);letter-spacing:-.01em}
+.cta .lead{margin-top:16px;font-size:18px;color:#D5EEE7;max-width:460px}
+.cta ul{margin:22px 0 0;padding:0;list-style:none;display:grid;gap:10px;color:#E6F6F1;font-size:16px}
+.cta ul li::before{content:'✓';font-weight:700;margin-right:10px;color:var(--mint)}
+.cta .mail{margin-top:26px;font-size:15px;color:#D5EEE7}
+.cta .mail a{color:#fff;font-weight:600}
+form{background:#fff;color:var(--text);border-radius:16px;padding:28px;box-shadow:0 20px 50px rgba(0,0,0,.2)}
+.f-row{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.field{margin-bottom:14px}
+label{display:block;font-size:14px;font-weight:600;margin-bottom:6px}
+label small{font-weight:400;color:var(--muted)}
+input,select,textarea{width:100%;min-height:48px;padding:11px 14px;font:inherit;font-size:16px;border:1.5px solid #C9D0C7;border-radius:10px;background:#fff;color:var(--text)}
+textarea{min-height:96px;resize:vertical}
+input:focus,select:focus,textarea:focus{border-color:var(--green);outline:3px solid rgba(11,107,90,.2)}
+form .btn{width:100%;margin-top:6px}
+.f-msg{margin-top:14px;font-size:15px;border-radius:10px;padding:14px 16px;display:none}
+.f-msg.show{display:block}
+.f-msg.ok{background:#DDF1E4;color:#1B5E32}
+.f-msg.err{background:#FFF1DC;color:#6B3A00}
+.f-msg textarea{margin-top:10px;min-height:150px;font-size:13px}
+.f-msg button{margin-top:8px;min-height:44px;padding:0 16px;border-radius:8px;border:1.5px solid currentColor;background:transparent;font:inherit;font-weight:600;cursor:pointer;color:inherit}
+@media(max-width:900px){.cta-grid{grid-template-columns:1fr}.f-row{grid-template-columns:1fr}}
+
+footer{background:var(--ink);color:#9AA89F;padding:40px 0;font-size:14px}
+footer .wrap{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
+footer b{color:#fff;font-family:var(--head);font-size:16px}
+footer a{color:#C9D3CD}
+
+/* Dashboard showcase */
+.db-sec{background:#E3EAE5;padding:88px 0}
+.db-points{list-style:none;margin:0 0 30px;padding:0;display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+.db-points li{background:#fff;border:1px solid var(--line);border-radius:12px;padding:16px 18px;font-family:var(--head);font-weight:600;font-size:16px;line-height:1.3}
+.db-points li span{display:block;font-family:var(--body);font-weight:400;font-size:13.5px;color:var(--muted);margin-top:6px;line-height:1.5}
+@media(max-width:960px){.db-points{grid-template-columns:1fr 1fr}}
+@media(max-width:520px){.db-points{grid-template-columns:1fr}}
+.db-frame{box-shadow:0 30px 80px rgba(23,32,28,.22),0 0 0 1px var(--line)}
+.db-frame .frame-bar .tag{margin-left:auto}
+.db-shell{display:flex;background:#F4F5F2}
+.db-side{flex:0 0 208px;background:#17201C;padding:20px 14px;display:flex;flex-direction:column;gap:4px}
+.db-side .lg{display:flex;align-items:center;gap:10px;padding:0 10px 16px;font-family:var(--head);font-weight:700;font-size:18px;color:#fff}
+.db-side .lg svg{flex:none}
+.db-side .me{margin:0 2px 12px;padding:9px 10px;border-radius:10px;background:#0B6B5A;color:#fff;display:flex;align-items:center;gap:10px;font-size:13px;line-height:1.3}
+.db-side .me i{width:30px;height:30px;flex:none;border-radius:50%;background:#5CC8AE;color:#0B2E26;font-style:normal;font-weight:700;font-size:12px;display:flex;align-items:center;justify-content:center}
+.db-side .me small{display:block;font-size:11.5px}
+.db-side .it{display:flex;align-items:center;gap:10px;min-height:40px;padding:0 10px;border-radius:8px;color:#C9D3CD;font-size:13.5px;font-weight:500}
+.db-side .it.on{background:#26342E;color:#fff}
+.db-side .it em{margin-left:auto;font-style:normal;font-size:11px;font-weight:700;background:#5CC8AE;color:#17201C;border-radius:99px;padding:1px 7px}
+@media(max-width:900px){.db-side{display:none}}
+.db-main{flex:1;min-width:0;position:relative}
+.db-body{padding:26px 28px 34px;display:flex;flex-direction:column;gap:18px;font-size:13px}
+.db-main:not(.open) .db-body{max-height:1010px;overflow:hidden}
+.db-fade{position:absolute;left:0;right:0;bottom:0;height:200px;display:flex;align-items:flex-end;justify-content:center;padding-bottom:28px;background:linear-gradient(to bottom,rgba(244,245,242,0),#F4F5F2 72%)}
+.db-main.open .db-fade{position:static;height:auto;background:none;padding:0 0 28px}
+.db-head{display:flex;flex-wrap:wrap;gap:14px;align-items:flex-end;justify-content:space-between}
+.db-head h3{font-size:28px;font-weight:700}
+.db-head p{margin:4px 0 0;font-size:13.5px;color:var(--muted)}
+.db-period{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.db-period>span{font-size:14px;font-weight:500}
+.db-seg{display:flex;background:#E4E8E2;border-radius:10px;padding:3px;gap:2px}
+.db-seg button{min-height:44px;padding:0 16px;border:0;border-radius:8px;background:transparent;color:#3E4A44;font:500 14px var(--body);cursor:pointer}
+.db-seg button[aria-pressed=true]{background:#fff;color:var(--text);font-weight:600;box-shadow:0 1px 2px rgba(0,0,0,.12)}
+.db-kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.db-kpi{background:#fff;border:1px solid #DDE1DB;border-radius:12px;padding:16px 18px;min-width:0}
+.db-kpi small{display:block;font-size:11.5px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+.db-kpi b{display:block;font-family:var(--head);font-size:32px;font-weight:600;margin-top:6px;line-height:1.1}
+.db-kpi b span{font-size:15px;color:var(--muted);font-weight:500}
+.db-kpi b.g{color:var(--green)} .db-kpi b.a{color:var(--amber)}
+.db-kpi em{display:block;font-style:normal;font-size:12.5px;color:var(--muted);margin-top:5px;line-height:1.4}
+.db-row{display:flex;flex-wrap:wrap;gap:16px}
+.db-card{background:#fff;border:1px solid #DDE1DB;border-radius:12px;padding:18px 20px;min-width:0}
+.db-body>.db-chart{flex:none}
+.db-chart{flex:2 1 480px}.db-waste{flex:1 1 280px}
+.db-card h4{margin:0;font-family:var(--head);font-size:17px;font-weight:600}
+.db-card-h{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:center}
+.db-pills{display:flex;flex-wrap:wrap;gap:6px}
+.db-pills button{min-height:44px;padding:0 14px;border:1px solid #C5CCC6;border-radius:99px;background:#fff;color:var(--text);font:500 13px var(--body);cursor:pointer}
+.db-pills button[aria-pressed=true]{background:var(--green);border-color:var(--green);color:#fff;font-weight:600}
+.db-legend{display:flex;gap:16px;flex-wrap:wrap;margin:12px 0 14px;font-size:12.5px}
+.db-legend span{display:flex;align-items:center;gap:6px}
+.db-legend i{width:10px;height:10px;border-radius:2px;display:block}
+.db-plot{display:flex;gap:10px}
+.db-ticks{display:flex;flex-direction:column;justify-content:space-between;font-size:11px;color:var(--muted);text-align:right;min-width:44px;margin-top:-6px}
+.db-bars{display:flex;align-items:flex-end;gap:10px;border-bottom:1px solid #9AA59E;background:repeating-linear-gradient(to top,#E9ECE7 0 1px,transparent 1px 25%)}
+.db-b{flex:1;min-width:0;display:flex;align-items:flex-end;justify-content:center;gap:2px}
+.db-b div{width:42%;max-width:26px;border-radius:4px 4px 0 0}
+.db-xl{display:flex;gap:10px;margin-top:6px}
+.db-xl span{flex:1;min-width:0;text-align:center;font-size:11px;color:var(--muted)}
+.db-wr{margin-top:16px}
+.db-wr>div:first-child{display:flex;justify-content:space-between;font-size:13px;margin-bottom:6px}
+.db-wr b{font-weight:600}
+.db-split{display:flex;gap:2px;height:16px}
+.db-split i{display:block;height:16px}
+.db-wr small{display:block;font-size:12px;color:var(--muted);margin-top:5px}
+.db-sub{margin:4px 0 14px;font-size:13px;color:var(--muted)}
+.db-proc{border:1px solid #DDE1DB;border-radius:10px;margin-top:12px}
+.db-proc-h{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:6px 16px;padding:11px 16px;background:#F7F8F5;border-bottom:1px solid #DDE1DB;border-radius:10px 10px 0 0}
+.db-proc-h h5{margin:0;font-family:var(--head);font-size:15px;font-weight:600}
+.db-proc-h span{display:flex;align-items:center;gap:6px;font-size:12.5px;font-variant-numeric:tabular-nums}
+.db-proc-b{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px 26px;padding:14px 16px 16px}
+.db-colh{display:flex;align-items:center;gap:8px;font-size:11.5px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);margin-bottom:6px}
+.db-colh .chip{text-transform:none;letter-spacing:0}
+.db-li{display:flex;justify-content:space-between;gap:12px;padding:6px 0;border-bottom:1px dashed #E3E7E1;font-size:12.5px}
+.db-li.last{border-bottom:0}
+.db-li b{font-weight:600;white-space:nowrap} .db-li b.g{color:var(--green)} .db-li b.a{color:var(--amber)}
+.db-li em,.db-mh em{font-style:normal;color:var(--muted);font-size:11.5px}
+.db-mats{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px 30px}
+.db-mh{display:flex;justify-content:space-between;gap:10px;align-items:center;font-size:12.5px;margin-bottom:6px}
+.db-mh>span:first-child{display:flex;align-items:center;gap:7px;min-width:0;flex-wrap:wrap}
+.db-mh .nw{white-space:nowrap;font-variant-numeric:tabular-nums}
+.db-mh i{font-style:normal}
+.db-track{height:9px;background:#E9ECE7;border-radius:5px}
+.db-track div{height:9px;background:#1D5FA8;border-radius:5px}
+.db-mats small{display:block;font-size:11.5px;color:var(--muted);margin-top:4px}
+.try{margin-top:22px;text-align:center;font-size:15px;color:var(--muted)}
+.hero .frame .db-head h3{font-size:20px}
+.hero .frame .db-head p{font-size:11.5px}
+.hero .frame .db-seg button{min-height:32px;padding:0 10px;font-size:12px}
+.hero .frame .db-period>span{font-size:12px}
+.hero .frame .db-body{gap:12px}
+.hero .frame .db-kpis{gap:8px}
+.hero .frame .db-kpi{padding:11px 12px}
+.hero .frame .db-kpi small{font-size:10px}
+.hero .frame .db-kpi b{font-size:23px;margin-top:3px}
+.hero .frame .db-kpi b span{font-size:11px}
+.hero .frame .db-kpi em{font-size:10.5px}
+.hero .frame .db-card{padding:12px 14px}
+.hero .frame .db-card h4{font-size:14px}
+.hero .frame .db-pills button{min-height:30px;padding:0 10px;font-size:11px}
+.hero .frame .db-legend{font-size:11px;margin:8px 0 10px}
+@media(max-width:700px){.db-kpis{grid-template-columns:1fr 1fr}.db-body{padding:18px 14px 28px}.hero .frame .db-kpis{grid-template-columns:1fr 1fr}}
+.demo-item.wide{grid-column:1/-1;display:grid;grid-template-columns:1.5fr 1fr;gap:36px;align-items:center}
+.demo-item.wide h3{margin-top:0;font-size:24px}
+.demo-item.wide .wide-text p{font-size:17px}
+@media(max-width:900px){.demo-item.wide{grid-template-columns:1fr;gap:0}.demo-item.wide h3{margin-top:16px;font-size:19px}}
+</style>
+</head>
+<body>
+
+<header class="nav">
+  <div class="wrap">
+    <a class="brand" href="#top"><span class="mark">JR</span>John Rey Faciolan</a>
+    <nav aria-label="Main"><ul>
+      <li><a href="#dashboard">Dashboard</a></li>
+      <li><a href="#how">How I work</a></li>
+      <li><a href="#example">Example</a></li>
+      <li><a href="#about">About</a></li>
+      <li><a href="#faq">FAQ</a></li>
+    </ul></nav>
+    <a class="btn btn-primary" href="#start">Build your tracker</a>
+  </div>
+</header>
+
+<main id="top">
+
+<!-- HERO -->
+<div class="hero">
+  <div class="wrap hero-grid">
+    <div>
+      <p class="eyebrow" style="color:var(--mint)">Custom production trackers</p>
+      <h1 style="margin-top:14px">Track production on <em>every step.</em></h1>
+      <p class="sub">I build a production tracker around your line, so you see material utilization, waste and yield at every stage, from raw materials to finished goods.</p>
+      <div class="ctas">
+        <a class="btn btn-primary" href="#start">Build your production tracker</a>
+        <a class="btn btn-ghost" href="#example">See an example</a>
+      </div>
+      <p class="note">Set up for you. Built around your products, materials and units.</p>
+    </div>
+    <div>
+      <div class="frame" aria-label="Example manager dashboard: key figures and output versus waste for a juice line">
+        <div class="frame-bar"><i></i><i></i><i></i><span>ProdTrack dashboard</span><span style="margin-left:auto"><span class="tag" style="margin:0">Example · sample data</span></span></div>
+        <div id="hero-db" style="background:#F4F5F2"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- DASHBOARD SHOWCASE -->
+<section id="dashboard" class="db-sec">
+  <div class="wrap">
+    <div class="sec-head">
+      <p class="eyebrow">The dashboard</p>
+      <h2>See your whole line at a glance.</h2>
+      <p>Output, waste, yield and material use for every process, straight from the runs your operators submit. Every figure follows one time-window control.</p>
+    </div>
+    <ul class="db-points">
+      <li>Daily to yearly in one click<span>One switch drives every tile, chart and list.</span></li>
+      <li>Waste, split in two<span>Reworkable and non-reworkable, per process.</span></li>
+      <li>Every material itemized<span>Each in its own unit, never lumped together.</span></li>
+      <li>Used vs received<span>See how much of each material actually went into product.</span></li>
+    </ul>
+    <div class="frame light db-frame">
+      <div class="frame-bar"><i></i><i></i><i></i><span>ProdTrack · Operations Manager</span><span class="tag">Example · sample data</span></div>
+      <div class="db-shell">
+        <nav class="db-side" aria-label="Example navigation">
+          <div class="lg"><svg width="26" height="26" viewBox="0 0 28 28" aria-hidden="true"><rect width="28" height="28" rx="7" fill="#5CC8AE"/><path d="M7 19h4v-5h4v-5h6" fill="none" stroke="#17201C" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>ProdTrack</div>
+          <div class="me"><i>MS</i><span>Maria Santos<small>Operations Manager</small></span></div>
+          <span class="it on">Dashboard</span>
+          <span class="it">Production Runs <em>2</em></span>
+          <span class="it">Process Configuration</span>
+          <span class="it">Users &amp; Settings</span>
+        </nav>
+        <div class="db-main" id="db-main">
+          <div class="db-body"><div id="db-root" style="display:flex;flex-direction:column;gap:18px"></div></div>
+          <div class="db-fade"><button type="button" class="btn btn-primary" id="db-expand" aria-expanded="false">Show the full dashboard</button></div>
+        </div>
+      </div>
+    </div>
+    <p class="try">Try it: switch the time window or the process above. Figures are sample data for an example juice line.</p>
+  </div>
+</section>
+
+<!-- PAIN -->
+<section class="alt" style="padding:64px 0">
+  <div class="wrap">
+    <p class="eyebrow">Sound familiar?</p>
+    <div class="pain" style="margin-top:22px">
+      <div>You learn about waste only after the month closes.</div>
+      <div>Nobody can say if a run used the right amounts.</div>
+      <div>Stock runs out in the middle of a shift.</div>
+      <div>The spreadsheet that worked at first no longer keeps up.</div>
+    </div>
+  </div>
+</section>
+
+<!-- WHAT YOU GET -->
+<section id="what">
+  <div class="wrap">
+    <div class="sec-head">
+      <p class="eyebrow">What you get</p>
+      <h2>A tracker that works the way your plant works.</h2>
+      <p>Not a template you bend your process around. I set it up to match your stages, your materials and your people.</p>
+    </div>
+    <div class="cards">
+      <div class="card"><div class="ico"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="6" height="6" rx="1"/><rect x="15" y="14" width="6" height="6" rx="1"/><path d="M9 7h4a2 2 0 012 2v5"/></svg></div><h3>Modelled on your line</h3><p>Your stages, materials and recipes, chained in the order you actually make things.</p></div>
+      <div class="card"><div class="ico"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><path d="M16 4.5a3.5 3.5 0 010 7M18 14.5c2 .8 3 2.8 3 5.5"/></svg></div><h3>Screens for each role</h3><p>One for the manager, one for operators at the station, one for the storekeeper.</p></div>
+      <div class="card"><div class="ico"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></div><h3>Live yield and waste</h3><p>Material utilization, waste and yield by process, updated as runs are submitted.</p></div>
+      <div class="card"><div class="ico"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg></div><h3>Set up for you</h3><p>I configure and deploy it, then your team simply starts recording runs.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- EVERY STEP ACCOUNTED -->
+<section class="acc">
+  <div class="wrap acc-grid">
+    <div>
+      <p class="eyebrow">Every step accounted for</p>
+      <h2>What goes in comes out as product or recorded waste.</h2>
+      <p>At every stage the tracker checks that materials in equal output plus waste. If a run is off its recipe or does not balance, it is flagged automatically, so a manager only follows up on exceptions.</p>
+    </div>
+    <div>
+      <div class="eq" role="img" aria-label="Balance check for three stages of an example juice line, in kilograms">
+        <div class="eq-row"><b>P0</b><span>0 <i>+</i> 1,200 <i>=</i> 1,126 <i>+</i> 74 <span class="ok">balanced</span></span></div>
+        <div class="eq-row"><b>P1</b><span>1,126 <i>+</i> 140 <i>=</i> 870 <i>+</i> 396 <span class="ok">balanced</span></span></div>
+        <div class="eq-row"><b>P2</b><span>870 <i>+</i> 60 <i>=</i> 912 <i>+</i> 18 <span class="ok">balanced</span></span></div>
+        <p class="eq-cap">WIP in + direct materials in (kg) = WIP or finished goods out + waste (kg). Example juice line.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- EXAMPLE -->
+<section id="example" class="alt">
+  <div class="wrap">
+    <div class="sec-head">
+      <p class="eyebrow">See an example</p>
+      <h2>An example: a tracker for a three-stage juice line.</h2>
+      <p>Yours will be shaped around your products. These screens use sample data to show what each person on your team would see.</p>
+    </div>
+
+    <div class="demo-grid">
+      <!-- Line flow -->
+      <div class="demo-item wide"><div>
+        <span class="tag">Example · Manager</span>
+        <div class="frame light" role="img" aria-label="Process configuration: the line flow and the recipe for Press and Filter">
+          <div class="frame-bar"><i></i><i></i><i></i><span>Process configuration</span></div>
+          <div class="screen">
+            <div class="flow">
+              <span class="node">P0 Wash &amp; Sort</span><span class="arrow">→</span>
+              <span class="node" style="background:var(--green);color:#fff">P1 Press &amp; Filter</span><span class="arrow">→</span>
+              <span class="node">P2 Blend &amp; Bottle</span><span class="arrow">→</span>
+              <span class="node end">Finished goods</span>
+            </div>
+            <div class="panel" style="margin-top:0">
+              <h4>P1 Press &amp; Filter · recipe per batch</h4>
+              <table class="recipe">
+                <thead><tr><th>Material</th><th>Standard</th><th>Tolerance</th></tr></thead>
+                <tbody>
+                  <tr><td><span class="chip d">Direct</span> Filtered water</td><td>136 kg</td><td>±5%</td></tr>
+                  <tr><td><span class="chip d">Direct</span> Ascorbic acid</td><td>4 kg</td><td>±5%</td></tr>
+                  <tr><td><span class="chip i">Indirect</span> Filter sheets</td><td>40 pcs</td><td>±10%</td></tr>
+                  <tr><td><span class="chip i">Indirect</span> Press cloths</td><td>2 pcs</td><td>±10%</td></tr>
+                </tbody>
+              </table>
+              <div class="balance">Output: Juice base 870 kg · Expected waste: peel &amp; pulp, filter-change loss</div>
+            </div>
+          </div>
+        </div>
+        </div>
+        <div class="wide-text">
+          <h3>Set up your line once</h3>
+          <p>Stages, recipes, tolerances and waste reasons. Add a stage and the line extends. Operators then record against these standards.</p>
+        </div>
+      </div>
+
+      <!-- Operator -->
+      <div class="demo-item">
+        <span class="tag">Example · Operator</span>
+        <div class="tablet" role="img" aria-label="Operator tablet screen for recording a run, with recipe quantities pre-filled">
+          <div class="t-top"><span>Record Run · P1 Press &amp; Filter</span><span>Operator</span></div>
+          <div class="t-body">
+            <div class="steps"><span class="done">Start</span><span class="on">Inputs</span><span>Stop</span><span>Outputs</span><span>Submit</span></div>
+            <div class="in-row"><div><b>Filtered water</b><small>Standard 136 kg · ±5% · oldest lot first</small></div><div class="stepper"><span>−</span><strong>138 kg</strong><span>+</span></div></div>
+            <div class="in-row"><div><b>Ascorbic acid</b><small>Standard 4 kg · ±5%</small></div><div class="stepper"><span>−</span><strong>4 kg</strong><span>+</span></div></div>
+            <span class="chip ok" style="margin-top:2px">Within tolerance</span>
+            <span class="bigbtn">Stop run</span>
+          </div>
+        </div>
+        <h3>Recording that fits the station</h3>
+        <p>Large buttons, recipe quantities pre-filled, and one clear next step at a time.</p>
+      </div>
+
+      <!-- Storekeeper -->
+      <div class="demo-item">
+        <span class="tag">Example · Storekeeper</span>
+        <div class="frame light" role="img" aria-label="Stock and lots screen with days of cover per material">
+          <div class="store-top">Stock &amp; Lots</div>
+          <div class="screen">
+            <div class="panel" style="margin-top:0">
+              <h4>Stock on hand <span style="color:var(--muted);font-weight:500">· sample data</span></h4>
+              <table class="stock-table">
+                <thead><tr><th>Material</th><th class="r">On hand</th><th class="r">Cover</th><th></th></tr></thead>
+                <tbody>
+                  <tr><td>Sugar</td><td class="r">310 kg</td><td class="r">12 days</td><td><span class="chip ok">OK</span></td></tr>
+                  <tr><td>Citric acid</td><td class="r">28 kg</td><td class="r">9 days</td><td><span class="chip ok">OK</span></td></tr>
+                  <tr><td>Bottle caps</td><td class="r">1,400 pcs</td><td class="r">4 days</td><td><span class="chip low">Low</span></td></tr>
+                  <tr><td>Filter sheets</td><td class="r">120 pcs</td><td class="r">6 days</td><td><span class="chip ok">OK</span></td></tr>
+                </tbody>
+              </table>
+              <div class="balance" style="background:#FFF1DC;color:#6B3A00">Low-stock alert from the P2 operator: Bottle caps</div>
+            </div>
+          </div>
+        </div>
+        <h3>Stock that stays accurate</h3>
+        <p>Lots received, oldest used first, days of cover, and alerts from the floor.</p>
+      </div>
+    </div>
+
+    <p class="demo-note">The same model fits any product made in stages: food and beverage, tea and agri-processing, packaging, electronics assembly and more. If your process has steps, materials and waste, it can be tracked.</p>
+  </div>
+</section>
+
+<!-- WHY CUSTOM -->
+<section id="why">
+  <div class="wrap">
+    <div class="sec-head">
+      <p class="eyebrow">Why custom</p>
+      <h2>Spreadsheets stop scaling. Generic software doesn't fit.</h2>
+    </div>
+    <div class="cmp-wrap">
+      <table class="cmp">
+        <thead><tr><th></th><th>Spreadsheets</th><th>Off-the-shelf software</th><th class="me">Custom-built tracker</th></tr></thead>
+        <tbody>
+          <tr><td>Fit to your process</td><td>Whatever you build by hand</td><td>Fits the average plant</td><td class="me">Modelled on your stages and materials</td></tr>
+          <tr><td>Effort to adapt</td><td>Rebuilt as you grow</td><td>You change how you work</td><td class="me">It adapts to you</td></tr>
+          <tr><td>Who records</td><td>Whoever has the file</td><td>Often office staff only</td><td class="me">Operators at the station, by role</td></tr>
+          <tr><td>Spotting problems</td><td>After the fact</td><td>Depends on setup</td><td class="me">Flagged when a run is submitted</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<!-- CONFIGURE -->
+<section class="alt">
+  <div class="wrap">
+    <div class="sec-head">
+      <p class="eyebrow">What I configure for you</p>
+      <h2>Your process, your rules.</h2>
+    </div>
+    <div class="conf">
+      <div><b>Stages</b><span>As many as your line has, in order</span></div>
+      <div><b>Recipes</b><span>Standard quantities per batch</span></div>
+      <div><b>Tolerances</b><span>How far a run may drift before it is flagged</span></div>
+      <div><b>Waste reasons</b><span>With reworkable or not, per reason</span></div>
+      <div><b>Units</b><span>kg, L, pcs, pairs, or your own</span></div>
+      <div><b>Users and roles</b><span>Managers, operators, storekeepers, and who records what</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- HOW -->
+<section id="how">
+  <div class="wrap">
+    <div class="sec-head">
+      <p class="eyebrow">How I work</p>
+      <h2>From a conversation about your line to your team recording runs.</h2>
+    </div>
+    <ol class="how" style="padding:0;margin:0">
+      <li><b>Tell me about your line</b><span>Fill in the short form below.</span></li>
+      <li><b>We map your process</b><span>Stages, materials, units and who does what.</span></li>
+      <li><b>I build and configure it</b><span>Your recipes, tolerances and roles, set up for you.</span></li>
+      <li><b>Your team starts recording</b><span>Operators log runs, you watch yield and waste.</span></li>
+      <li><b>Ongoing support</b><span>I keep it running and help it grow with your line.</span></li>
+    </ol>
+    <p class="hosting"><strong>Hosting:</strong> you provision the server (a VPS) and own it. I deploy and run the application on it, so your data stays on infrastructure that belongs to you.</p>
+  </div>
+</section>
+
+<!-- ABOUT -->
+<section id="about" class="alt">
+  <div class="wrap about">
+    <aside class="portrait">
+      <div class="mono" aria-hidden="true">JR</div>
+      <h3>John Rey Faciolan</h3>
+      <p>Analytics and Automation Consultant</p>
+      <p class="loc">Negros Occidental, Philippines</p>
+    </aside>
+    <div>
+      <p class="eyebrow">About me</p>
+      <h2>I started on the factory floor.</h2>
+      <p class="story">I began as a quality control engineer in electronics manufacturing, where I learned to trace a problem back to its process. Today I work in data science and automation, and I build tools that give operations teams a clear view of what is happening on their line.</p>
+      <ul class="bring">
+        <li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#0B6B5A" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg><span><b>Manufacturing quality background.</b> As a Quality Control Engineer at an electronics manufacturer (2020 to 2024), I led an improvement that cut one product family's rejection rate from 2.13% to 0.20%.</span></li>
+        <li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#0B6B5A" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg><span><b>Builds that run in operations.</b> A full-stack scheduling web application in Flask and Google BigQuery, and Python ETL and automation workflows for operations teams.</span></li>
+        <li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#0B6B5A" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg><span><b>Process improvement training.</b> Lean Six Sigma Green Belt, with root cause analysis and process mapping in daily practice.</span></li>
+        <li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#0B6B5A" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg><span><b>Credentials.</b> B.Sc. in Electronics Engineering (ECE) and the Google Advanced Data Analytics Professional Certificate. Stack: Python, SQL, JavaScript. Six-plus years across quality, analytics and automation.</span></li>
+      </ul>
+      <div class="now">
+        <h3>Currently</h3>
+        <div class="now-grid">
+          <div><b>Athena East</b><span>Data Scientist, on a healthcare analytics client engagement</span></div>
+          <div><b>Envivo</b><span>Automation and data analytics consultant · dialysis center, Bacolod City</span></div>
+          <div><b>IIDA Farms</b><span>Automation and data analytics consultant · tea production</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- FAQ -->
+<section id="faq">
+  <div class="wrap">
+    <div class="sec-head"><p class="eyebrow">FAQ</p><h2>Questions owners ask me.</h2></div>
+    <div class="faq">
+      <details><summary>Does it work for products that are not liquid or measured in kg?</summary><p>Yes. Units are defined for your business: kg, litres, pieces, pairs or your own. Each material is tracked in its own unit and never added to a different one.</p></details>
+      <details><summary>Who owns the data?</summary><p>You do. The tracker runs on a server you provision and own, and your records stay there.</p></details>
+      <details><summary>Where is it hosted, and who provisions the server?</summary><p>You provision the VPS and own it. I deploy the application onto it and run it for you.</p></details>
+      <details><summary>Can it handle more stages later?</summary><p>Yes. Stages are chained, so adding one extends the line. Recipes, tolerances and waste reasons are set per stage.</p></details>
+      <details><summary>What do my operators need?</summary><p>A tablet or phone at the station. The operator screens are built for touch, with large buttons and one clear step at a time.</p></details>
+      <details><summary>What does the tracker not do?</summary><p>It tracks materials, waste, yield and stock by process. It does not schedule work, plan capacity or monitor machine performance.</p></details>
+    </div>
+  </div>
+</section>
+
+<!-- CTA + FORM -->
+<section id="start" class="cta">
+  <div class="wrap cta-grid">
+    <div>
+      <p class="eyebrow" style="color:var(--mint)">Let's talk about your line</p>
+      <h2>Build something interesting: a tracker made for your plant.</h2>
+      <p class="lead">Tell me what you make and how it moves through your plant. I'll reply to you directly.</p>
+      <ul>
+        <li>Short form, a few minutes</li>
+        <li>Sent straight to me</li>
+      </ul>
+      <p class="mail">Prefer email? <a href="mailto:john@jrfaciolan.com">john@jrfaciolan.com</a></p>
+    </div>
+
+    <form id="intake" novalidate aria-label="Intake form">
+      <div class="f-row">
+        <div class="field"><label for="f-name">Your name</label><input id="f-name" name="name" autocomplete="name" required></div>
+        <div class="field"><label for="f-biz">Business name</label><input id="f-biz" name="business" autocomplete="organization" required></div>
+      </div>
+      <div class="field"><label for="f-email">Email or phone</label><input id="f-email" name="contact" autocomplete="email" required></div>
+      <div class="field"><label for="f-make">What do you produce?</label><input id="f-make" name="produce" placeholder="e.g. bottled juice, tea, packaged snacks" required></div>
+      <div class="f-row">
+        <div class="field"><label for="f-stages">Number of stages</label>
+          <select id="f-stages" name="stages"><option>1 to 2</option><option>3 to 4</option><option>5 to 6</option><option>7 or more</option><option>Not sure yet</option></select></div>
+        <div class="field"><label for="f-track">How do you track today?</label>
+          <select id="f-track" name="tracking"><option>Paper logs</option><option>Spreadsheets</option><option>Software that doesn't fit</option><option>Not really</option></select></div>
+      </div>
+      <div class="field"><label for="f-mat">Main materials <small>(optional)</small></label><textarea id="f-mat" name="materials" placeholder="Raw materials and supplies you use most"></textarea></div>
+      <button class="btn btn-primary" type="submit">Send my details</button>
+      <div class="f-msg" id="f-msg" role="status" aria-live="polite"></div>
+    </form>
+  </div>
+</section>
+
+</main>
+
+<footer>
+  <div class="wrap">
+    <div><b>John Rey Faciolan</b><br>Analytics and Automation Consultant<br>Negros Occidental, Philippines</div>
+    <div>Email: <a href="mailto:john@jrfaciolan.com">john@jrfaciolan.com</a><br>ProdTrack screens shown are an example design with sample data.</div>
+  </div>
+</footer>
+
+<script>
+/* Dashboard showcase. Sample data for an example three-stage juice line. */
+(function(){
+  var W = {
+    day:   { label:'Daily',   period:'Mon, Nov 30, 2026', fgDelta:'+2.4% vs prior day',   wasDelta:'−0.6 pt vs prior day',   k:1,
+             was:[74,22,396,40,18,12], bl:['06:00','08:00','10:00','12:00','14:00','16:00'], wo:[14,18,19,17,18,14], ww:[3,2,3,2,3,3] },
+    week:  { label:'Weekly',  period:'Nov 23 – 29, 2026', fgDelta:'+1.1% vs prior week',  wasDelta:'+0.3 pt vs prior week',  k:6.6,
+             was:[521,164,2655,290,131,88], bl:['Mon','Tue','Wed','Thu','Fri','Sat','Sun'], wo:[15,16,16,15,16,14,8], ww:[14,13,18,15,16,16,8] },
+    month: { label:'Monthly', period:'November 2026',     fgDelta:'+4.8% vs prior month', wasDelta:'−1.2 pt vs prior month', k:27.8,
+             was:[2180,690,11020,1150,540,352], bl:['Nov 1–7','Nov 8–14','Nov 15–21','Nov 22–28','Nov 29–30'], wo:[24,23,22,21,10], ww:[22,21,24,22,11] },
+    year:  { label:'Yearly',  period:'2026 (Jan – Nov)',  fgDelta:'+9.6% vs same period 2025', wasDelta:'−2.1 pt vs 2025', k:309,
+             was:[25100,7800,122400,13900,6300,4100], bl:['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov'], wo:[8,8,9,9,9,9,9,10,9,10,10], ww:[9,8,9,8,9,10,9,9,9,10,10] }
+  };
+  var PD = [
+    { code:'P0', name:'Wash &amp; Sort', outName:'WIP1 · Sorted fruit', wasName:'WAS1 · Rejected fruit',
+      dir:[['Fresh oranges',1150,'kg'],['Fresh lemons',50,'kg']],
+      ind:[['Wash sanitizer',18,'L'],['Sanitary gloves',6,'pairs'],['Hairnets',6,'pcs']] },
+    { code:'P1', name:'Press &amp; Filter', outName:'WIP2 · Juice base', wasName:'WAS2 · Peel &amp; pulp',
+      dir:[['Filtered water',136,'kg'],['Ascorbic acid',4,'kg']],
+      ind:[['Filter sheets',40,'pcs'],['Press cloths',2,'pcs'],['Sanitary gloves',4,'pairs']] },
+    { code:'P2', name:'Blend &amp; Bottle', outName:'FG · Bottled juice', wasName:'WAS3 · Spillage',
+      dir:[['Sugar',52,'kg'],['Citric acid',6,'kg'],['Natural flavour',2,'kg'],['PET bottles 1 L',900,'pcs'],['Bottle caps',900,'pcs']],
+      ind:[['Line cleaning solution',22,'L'],['Firewood (pasteurizer)',30,'kg'],['Sanitary gloves',4,'pairs']] }
+  ];
+  function fmt(n){ return Math.round(n).toLocaleString('en-US'); }
+  function alloc(total, ws){ var sum = ws.reduce(function(a,b){return a+b},0), left = total;
+    return ws.map(function(x,i){ if(i===ws.length-1) return left; var v = Math.round(total*x/sum); left -= v; return v; }); }
+  function nice(m){ var p = Math.pow(10, Math.floor(Math.log10(m))), f = m/p; return (f<=1?1:f<=2?2:f<=5?5:10)*p; }
+
+  function compute(win, proc, H){
+    var w = W[win], wip = 0;
+    function sc(q){ return Math.round(q*w.k); }
+    var P = PD.map(function(p,i){
+      var dir = p.dir.map(function(r){ return {n:r[0], q:sc(r[1]), u:r[2], kind:'Direct'}; });
+      var ind = p.ind.map(function(r){ return {n:r[0], q:sc(r[1]), u:r[2], kind:'Indirect'}; });
+      var dkg = dir.filter(function(r){return r.u==='kg'}).reduce(function(a,r){return a+r.q},0);
+      var was = w.was[i*2], rew = w.was[i*2+1], wipIn = wip, out = wipIn + dkg - was; wip = out;
+      return {code:p.code, name:p.name, outName:p.outName, wasName:p.wasName, i:i, dir:dir, ind:ind, dkg:dkg, was:was, rew:rew, wipIn:wipIn, out:out};
+    });
+    var sp = P[proc], oS = alloc(sp.out, w.wo), wS = alloc(sp.was, w.ww);
+    var top = nice(Math.max.apply(null, oS.concat(wS)));
+    var buckets = w.bl.map(function(l,i){ return {label:l, hO:Math.round(oS[i]/top*H), hW:Math.round(wS[i]/top*H),
+      tip:l+' — output '+fmt(oS[i])+' kg, waste '+fmt(wS[i])+' kg'}; });
+    var ticks = [1,.75,.5,.25,0].map(function(f){ return fmt(top*f); });
+    var agg = {}, names = [];
+    P.forEach(function(p){ p.dir.concat(p.ind).forEach(function(r){
+      if(!agg[r.n]){ agg[r.n] = {kind:r.kind, unit:r.u, used:0, procs:[]}; names.push(r.n); }
+      agg[r.n].used += r.q; agg[r.n].procs.push(p.code); }); });
+    names.sort(function(a,b){ return (agg[a].kind==='Direct'?0:1) - (agg[b].kind==='Direct'?0:1); });
+    var facs = [1.06,1.12,1.04,1.1,1.07,1.15,1.09,1.05];
+    var mats = names.map(function(n,j){ var a = agg[n], recv = Math.round(a.used*facs[j%facs.length]);
+      return {name:n, kind:a.kind, proc:a.procs.join(', '), used:fmt(a.used), recv:fmt(recv), unit:a.unit, pct:Math.round(a.used/recv*100)}; });
+    var nDir = names.filter(function(n){return agg[n].kind==='Direct'}).length;
+    var tW = 0, tR = 0, tK = 0; P.forEach(function(p){ tW += p.was; tR += p.rew; tK += p.dkg; });
+    return {w:w, win:win, proc:proc, P:P, sp:sp, buckets:buckets, ticks:ticks, mats:mats, H:H,
+      k:{items:names.length, nDir:nDir, nInd:names.length-nDir, fg:fmt(P[2].out), was:fmt(tW), rewShare:Math.round(tR/tW*100), yld:(P[2].out/tK*100).toFixed(1)}};
+  }
+
+  function seg(m){ return '<div class="db-seg" role="group" aria-label="Time window">'+Object.keys(W).map(function(k){
+    return '<button type="button" data-win="'+k+'" aria-pressed="'+(k===m.win)+'">'+W[k].label+'</button>'; }).join('')+'</div>'; }
+  function header(m, interactive){
+    return '<header class="db-head"><div><h3>Dashboard</h3><p>Juice line · 3 processes · from runs submitted by operators · each material in its own unit</p></div>'+
+      '<div class="db-period"><span>'+m.w.period+'</span>'+(interactive ? seg(m) :
+        '<div class="db-seg"><button type="button" aria-pressed="true" tabindex="-1">Daily</button><button type="button" aria-pressed="false" tabindex="-1">Weekly</button><button type="button" aria-pressed="false" tabindex="-1">Monthly</button></div>')+'</div></header>';
+  }
+  function kpis(m){ var k = m.k; return '<div class="db-kpis">'+
+    '<div class="db-kpi"><small>Materials consumed</small><b>'+k.items+' <span>items</span></b><em>'+k.nDir+' direct · '+k.nInd+' indirect, listed per process</em></div>'+
+    '<div class="db-kpi"><small>Finished goods (FG)</small><b class="g">'+k.fg+' <span>kg</span></b><em>'+m.w.fgDelta+'</em></div>'+
+    '<div class="db-kpi"><small>Total waste</small><b class="a">'+k.was+' <span>kg</span></b><em>'+k.rewShare+'% reworkable · '+m.w.wasDelta+'</em></div>'+
+    '<div class="db-kpi"><small>Line yield</small><b>'+k.yld+'<span> %</span></b><em>FG ÷ direct materials counted in kg</em></div></div>'; }
+  function chartCard(m, interactive){
+    var tabs = interactive ? '<div class="db-pills" role="group" aria-label="Process">'+m.P.map(function(p,i){
+      return '<button type="button" data-proc="'+i+'" aria-pressed="'+(i===m.proc)+'">'+p.code+' · '+p.name+'</button>'; }).join('')+'</div>' :
+      '<div class="db-pills"><button type="button" aria-pressed="false" tabindex="-1">P0</button><button type="button" aria-pressed="true" tabindex="-1">P1 · Press &amp; Filter</button><button type="button" aria-pressed="false" tabindex="-1">P2</button></div>';
+    return '<section class="db-card db-chart" aria-label="Output and waste per process"><div class="db-card-h"><h4>Output vs waste per process</h4>'+tabs+'</div>'+
+      '<div class="db-legend"><span><i style="background:#0B6B5A"></i>'+m.sp.outName+' (kg)</span><span><i style="background:#C77700"></i>Waste '+m.sp.wasName+' (kg)</span></div>'+
+      '<div class="db-plot"><div class="db-ticks" style="height:'+m.H+'px">'+m.ticks.map(function(t){return '<span>'+t+'</span>';}).join('')+'</div>'+
+      '<div style="flex:1;min-width:0"><div class="db-bars" style="height:'+m.H+'px">'+m.buckets.map(function(b){
+        return '<div class="db-b" style="height:'+m.H+'px" title="'+b.tip+'"><div style="height:'+b.hO+'px;background:#0B6B5A"></div><div style="height:'+b.hW+'px;background:#C77700"></div></div>'; }).join('')+'</div>'+
+      '<div class="db-xl">'+m.buckets.map(function(b){return '<span>'+b.label+'</span>';}).join('')+'</div></div></div></section>';
+  }
+  function wasteCard(m){
+    var maxW = Math.max.apply(null, m.P.map(function(p){return p.was;}));
+    return '<section class="db-card db-waste" aria-label="Waste by process"><h4>Waste by process</h4>'+
+      '<div class="db-legend"><span><i style="background:#E3A33F"></i>Reworkable</span><span><i style="background:#7A4300"></i>Non-reworkable</span></div>'+
+      m.P.map(function(p){ return '<div class="db-wr"><div><b>'+p.code+' · '+p.name+'</b><span>'+fmt(p.was)+' kg</span></div>'+
+        '<div class="db-split"><i style="width:'+(p.rew/maxW*100)+'%;background:#E3A33F;border-radius:4px 0 0 4px"></i><i style="width:'+((p.was-p.rew)/maxW*100)+'%;background:#7A4300;border-radius:0 4px 4px 0"></i></div>'+
+        '<small>'+fmt(p.rew)+' reworkable · '+fmt(p.was-p.rew)+' non-reworkable</small></div>'; }).join('')+'</section>';
+  }
+  function breakdown(m){
+    return '<section class="db-card" aria-label="Process breakdown"><h4>Process breakdown</h4>'+
+      '<p class="db-sub">Every material is listed separately in its own unit. Materials are never added together across items.</p>'+
+      m.P.map(function(p){
+        var eq = fmt(p.wipIn)+' + '+fmt(p.dkg)+' = '+fmt(p.out)+' + '+fmt(p.was);
+        return '<article class="db-proc"><div class="db-proc-h"><h5>'+p.code+' · '+p.name+'</h5><span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#0B6B5A" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M8 12.5l3 3 5-6"/></svg>Balanced (kg): '+eq+'</span></div>'+
+          '<div class="db-proc-b">'+
+          '<div><div class="db-colh"><span class="chip d">Direct · '+p.dir.length+'</span>materials used</div>'+p.dir.map(function(r){
+            return '<div class="db-li"><span>'+r.n+(r.u!=='kg'?'<em> · not in kg balance</em>':'')+'</span><b>'+fmt(r.q)+' '+r.u+'</b></div>'; }).join('')+'</div>'+
+          '<div><div class="db-colh"><span class="chip i">Indirect · '+p.ind.length+'</span>materials used</div>'+p.ind.map(function(r){
+            return '<div class="db-li"><span>'+r.n+'</span><b>'+fmt(r.q)+' '+r.u+'</b></div>'; }).join('')+'</div>'+
+          '<div><div class="db-colh">Flow</div>'+
+            '<div class="db-li"><span>WIP input</span><b>'+(p.wipIn ? 'WIP'+p.i+' · '+fmt(p.wipIn)+' kg' : 'None (first process)')+'</b></div>'+
+            '<div class="db-li"><span>'+p.outName+'</span><b class="g">'+fmt(p.out)+' kg</b></div>'+
+            '<div class="db-li"><span>'+p.wasName+'<br><em>'+fmt(p.rew)+' reworkable · '+fmt(p.was-p.rew)+' non-reworkable</em></span><b class="a">'+fmt(p.was)+' kg</b></div>'+
+            '<div class="db-li last"><span>Yield</span><b>'+(p.out/(p.wipIn+p.dkg)*100).toFixed(1)+'%</b></div></div>'+
+          '</div></article>'; }).join('')+'</section>';
+  }
+  function util(m){
+    return '<section class="db-card" aria-label="Raw material utilization"><h4>Raw material utilization</h4>'+
+      '<p class="db-sub">Each material: quantity consumed by processes vs. quantity received into storage in the same window.</p>'+
+      '<div class="db-mats">'+m.mats.map(function(x){
+        return '<div><div class="db-mh"><span><i class="chip '+(x.kind==='Direct'?'d':'i')+'">'+x.kind+'</i><b>'+x.name+'</b><em>· '+x.proc+'</em></span><span class="nw">'+x.used+' / '+x.recv+' '+x.unit+'</span></div>'+
+          '<div class="db-track"><div style="width:'+x.pct+'%"></div></div><small>'+x.pct+'% of received stock used</small></div>'; }).join('')+'</div></section>';
+  }
+
+  /* Hero: compact, non-interactive preview */
+  var heroEl = document.getElementById('hero-db');
+  if(heroEl){ var h = compute('day', 1, 150);
+    heroEl.innerHTML = '<div class="db-body" style="padding:16px 16px 18px">'+header(h,false)+kpis(h)+chartCard(h,false)+'</div>'; }
+
+  /* Showcase: interactive */
+  var root = document.getElementById('db-root');
+  if(!root) return;
+  var state = {win:'day', proc:1};
+  function draw(){
+    var m = compute(state.win, state.proc, 200);
+    root.innerHTML = header(m,true)+kpis(m)+'<div class="db-row">'+chartCard(m,true)+wasteCard(m)+'</div>'+breakdown(m)+util(m);
+  }
+  root.addEventListener('click', function(e){
+    var b = e.target.closest('button'); if(!b) return;
+    if(b.dataset.win){ state.win = b.dataset.win; }
+    else if(b.dataset.proc){ state.proc = +b.dataset.proc; } else return;
+    var y = window.scrollY; draw(); window.scrollTo(window.scrollX, y);
+    var again = root.querySelector('button[data-win="'+state.win+'"][aria-pressed="true"]') || root.querySelector('button[data-proc="'+state.proc+'"][aria-pressed="true"]');
+    if(again) again.focus({preventScroll:true});
+  });
+  draw();
+
+  var main = document.getElementById('db-main'), exp = document.getElementById('db-expand');
+  if(exp) exp.addEventListener('click', function(){
+    var open = main.classList.toggle('open');
+    exp.textContent = open ? 'Show less' : 'Show the full dashboard';
+    exp.setAttribute('aria-expanded', open);
+    if(!open) document.getElementById('dashboard').scrollIntoView({behavior:'smooth', block:'start'});
+  });
+})();
+
+</script>
+<script>
+/* Intake form.
+   Set FORM_ENDPOINT to a URL that accepts a JSON POST and forwards it to john@jrfaciolan.com
+   (an email-forwarding form service, or a small endpoint on your own server).
+   While it is empty, or if the request fails, the form never claims success: it shows the
+   composed message so the visitor can copy it and email it. */
+var FORM_ENDPOINT = '';
+var TO = 'john@jrfaciolan.com';
+
+(function(){
+  var form = document.getElementById('intake');
+  var box = document.getElementById('f-msg');
+  function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+  function compose(d){
+    return 'Subject: Production tracker enquiry from '+d.business+'\n\n'+
+      'Name: '+d.name+'\nBusiness: '+d.business+'\nContact: '+d.contact+'\n'+
+      'Produces: '+d.produce+'\nStages: '+d.stages+'\nTracks today with: '+d.tracking+'\n'+
+      'Main materials: '+(d.materials||'(not given)');
+  }
+  function fallback(d, lead){
+    var text = compose(d);
+    box.className = 'f-msg show err';
+    box.innerHTML = '<strong>'+esc(lead)+'</strong> Please copy this message and email it to <a href="mailto:'+TO+'">'+TO+'</a>.'+
+      '<textarea readonly id="f-copy">'+esc(text)+'</textarea><button type="button" id="f-copybtn">Copy message</button>';
+    document.getElementById('f-copybtn').onclick = function(){
+      var ta = document.getElementById('f-copy'); ta.select();
+      try{ navigator.clipboard.writeText(ta.value).then(function(){ this.textContent='Copied' }.bind(this), function(){ document.execCommand('copy') }) }catch(e){ try{document.execCommand('copy')}catch(_){} }
+    };
+  }
+  form.addEventListener('submit', function(e){
+    e.preventDefault();
+    var d = {}; Array.prototype.forEach.call(form.elements, function(el){ if(el.name) d[el.name] = el.value.trim() });
+    var missing = ['name','business','contact','produce'].filter(function(k){ return !d[k] });
+    if(missing.length){
+      box.className = 'f-msg show err'; box.textContent = 'Please fill in your name, business, contact and what you produce.';
+      form.elements[missing[0]].focus(); return;
+    }
+    if(!FORM_ENDPOINT){ fallback(d, 'The form is not connected to email yet.'); return; }
+    var btn = form.querySelector('button[type=submit]'); btn.disabled = true; btn.textContent = 'Sending…';
+    fetch(FORM_ENDPOINT, {method:'POST', headers:{'Content-Type':'application/json','Accept':'application/json'}, body: JSON.stringify(d)})
+      .then(function(r){
+        if(!r.ok) throw new Error('bad status');
+        box.className = 'f-msg show ok'; box.textContent = 'Thank you. Your details have been sent and I will reply to you directly.';
+        form.reset();
+      })
+      .catch(function(){ fallback(d, 'Your details could not be sent.'); })
+      .then(function(){ btn.disabled = false; btn.textContent = 'Send my details'; });
+  });
+})();
+</script>
+</body>
+</html>
